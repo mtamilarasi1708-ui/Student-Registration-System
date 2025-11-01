@@ -1,0 +1,49 @@
+from flask import Flask, request, jsonify
+import sqlite3
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)
+
+# Database helper
+def get_db():
+    conn = sqlite3.connect("books.db")
+    conn.row_factory = sqlite3.Row
+    return conn
+
+# Create table if not exists
+with get_db() as conn:
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS Book (
+            book_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            author TEXT NOT NULL,
+            price REAL NOT NULL
+        )
+    """)
+    conn.commit()
+
+# GET /books → fetch all books
+@app.route("/books", methods=["GET"])
+def get_books():
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM Book").fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+
+# POST /books → add a new book
+@app.route("/books", methods=["POST"])
+def add_book():
+    data = request.get_json()
+    title = data["title"]
+    author = data["author"]
+    price = data["price"]
+    conn = get_db()
+    conn.execute("INSERT INTO Book (title, author, price) VALUES (?, ?, ?)",
+                 (title, author, price))
+    conn.commit()
+    conn.close()
+    return jsonify({"message": "Book added successfully!"}), 201
+
+if __name__ == "__main__":
+    app.run(debug=True)

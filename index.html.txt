@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Book Registry</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <h1>📚 Book Registry</h1>
+
+    <form id="bookForm">
+        <input type="text" id="title" placeholder="Book Title" required>
+        <input type="text" id="author" placeholder="Author" required>
+        <input type="number" id="price" placeholder="Price" step="0.01" required>
+        <button type="submit">Add Book</button>
+    </form>
+
+    <table id="bookTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>Price ($)</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <script>
+        const API_URL = "http://127.0.0.1:5000/books";
+
+        // Load all books
+        async function loadBooks() {
+            const response = await fetch(API_URL);
+            const books = await response.json();
+            const tbody = document.querySelector('#bookTable tbody');
+            tbody.innerHTML = '';
+            books.forEach(book => {
+                const row = `<tr>
+                    <td>${book.book_id}</td>
+                    <td>${book.title}</td>
+                    <td>${book.author}</td>
+                    <td>${book.price.toFixed(2)}</td>
+                </tr>`;
+                tbody.innerHTML += row;
+            });
+        }
+
+        // Add new book
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title').value;
+            const author = document.getElementById('author').value;
+            const price = parseFloat(document.getElementById('price').value);
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ title, author, price })
+            });
+
+            e.target.reset();
+            loadBooks();
+        });
+
+        // Load on page start
+        loadBooks();
+    </script>
+</body>
+</html>
